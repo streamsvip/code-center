@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:16
+    restart: always
+    environment:
+      POSTGRES_USER: codecenter
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: codecenter
+    volumes: [pgdata:/var/lib/postgresql/data]
+  api:
+    build: ./backend
+    restart: always
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://codecenter:${DB_PASSWORD}@db:5432/codecenter
+    depends_on: [db]
+    ports: ["8000:8000"]
+volumes:
+  pgdata:

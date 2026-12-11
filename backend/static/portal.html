@@ -1,0 +1,16 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tus códigos</title><link rel="stylesheet" href="/style.css"></head>
+<body><div class="login"><div class="box" style="max-width:440px"><div class="brand">CODE <b>CENTER</b></div><div id="c">Cargando…</div></div></div>
+<script>
+const t=new URLSearchParams(location.search).get("t"),$=s=>document.querySelector(s),e=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const call=async(p,o)=>{const r=await fetch("/api/v1/portal/"+t+p,o);const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.detail||"Error");return d};
+async function load(){try{const d=await call("");$("#c").innerHTML=`<h2>Pide tu código</h2><p class="sub">Te quedan ${d.remaining} solicitudes. El enlace vence el ${new Date(d.expires_at+"Z").toLocaleString()}.</p><div id="m"></div>
+<label for="s">Servicio</label><select id="s">${d.services.map(s=>`<option value="${e(s.slug)}">${e(s.name)}</option>`).join("")}</select><button id="b" style="width:100%;margin-top:16px">Solicitar código</button><div id="r"></div>`;
+$("#b").onclick=ask}catch(x){$("#c").innerHTML=`<div class="msg er">${e(x.message)}</div>`}}
+async function ask(){const b=$("#b");b.disabled=true;$("#m").innerHTML="";$("#r").innerHTML='<p class="sub">Buscando tu código… puede tardar unos segundos. Pídelo en el servicio y espera aquí.</p>';
+try{const q=await call("/request",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({service:$("#s").value})});
+for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,3000));const s=await call("/request/"+q.request_id);
+if(s.code){$("#r").innerHTML=`<div class="code">${e(s.code)}</div><p class="sub">Válido hasta ${new Date(s.expires_at+"Z").toLocaleTimeString()}.</p>`;break}
+if(["expired","failed","cancelled"].includes(s.status)){$("#r").innerHTML='<div class="msg er">No encontramos un código reciente. Solicítalo de nuevo en el servicio e inténtalo otra vez.</div>';break}}
+}catch(x){$("#r").innerHTML=`<div class="msg er">${e(x.message)}</div>`}b.disabled=false}
+load();
+</script></body></html>
