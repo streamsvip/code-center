@@ -17,6 +17,8 @@ const guard = fn => async (...a) => { try { await fn(...a) } catch (e) { notify(
 const table = (cols, rows, empty) => rows.length ? `<div class="tw"><table><tr>${cols.map(c => `<th>${c[0]}</th>`).join("")}</tr>${rows.map(r => `<tr>${cols.map(c => `<td>${c[1](r)}</td>`).join("")}</tr>`).join("")}</table></div>` : `<div class="empty">${empty}</div>`;
 
 function logout() { localStorage.clear(); token = role = null; render(); }
+const IC = { inicio: "M3 12 12 4l9 8M5 10v10h14V10", proveedores: "M16 11a4 4 0 1 0-8 0M4 21a8 8 0 0 1 16 0", servicios: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z", asignaciones: "M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1", solicitudes: "M4 13h4l2 3h4l2-3h4M4 13V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v7M4 13v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5", enlaces: "M12 3v18M3 12h18", api: "M15 7a4 4 0 1 1-3 6.5L4 21v-3H1v-3h3l5.5-5.5A4 4 0 0 1 15 7z", auditoria: "M12 3l8 3v6c0 5-3.5 8-8 9-4.500-1-8-4-8-9V6z", correos: "M3 6h18v12H3zM3 7l9 7 9-7" };
+const ico = k => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${IC[k] || IC.inicio}"/></svg>`;
 const MENU = {
   admin: [["inicio", "Resumen"], ["proveedores", "Proveedores"], ["servicios", "Servicios"], ["asignaciones", "Clientes"], ["solicitudes", "Solicitudes"], ["enlaces", "Enlaces"], ["api", "API y webhooks"], ["auditoria", "Auditoría"]],
   provider: [["inicio", "Resumen"], ["correos", "Mis correos"], ["solicitudes", "Solicitudes"]],
@@ -25,14 +27,15 @@ const MENU = {
 async function render() {
   const app = $("#app");
   if (!token) {
-    app.innerHTML = `<div class="login"><form class="box" id="lf"><div class="brand">CODE <b>CENTER</b></div><div id="msg"></div>
+    const chk = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+    app.innerHTML = `<div class="login split"><aside class="hero"><div class="brand"><img src="/favicon.svg" alt="">CODE <b>CENTER</b></div><h2>Códigos de verificación, entregados al instante.</h2><p>Un solo motor para tus proveedores, tus clientes y tu panel de ventas.</p><ul><li>${chk}Conexión segura con Google, sin pedir contraseñas</li><li>API REST lista para integrar tu panel</li><li>Enlaces temporales con límite de uso</li></ul></aside><form class="box" id="lf"><h1>Iniciar sesión</h1><p class="sub">Accede a tu panel de CODE CENTER.</p><div id="msg"></div>
     <label for="e">Correo</label><input id="e" type="email" required autocomplete="username"><label for="p">Contraseña</label><input id="p" type="password" required autocomplete="current-password">
-    <button style="width:100%;margin-top:18px">Entrar</button></form></div>`;
-    $("#lf").onsubmit = guard(async ev => { ev.preventDefault(); const d = await api("/auth/login", { method: "POST", body: { email: $("#e").value, password: $("#p").value } }); token = d.token; role = d.role; localStorage.cc_token = token; localStorage.cc_role = role; location.hash = "#/inicio"; render(); });
+    <button style="width:100%;margin-top:22px">Entrar</button></form></div>`;
+    $("#lf").onsubmit = guard(async ev => { ev.preventDefault(); const d = await api("/auth/login", { method: "POST", body: { email: $("#e").value, password: $("#p").value } }); token = d.token; role = d.role; localStorage.cc_token = token; localStorage.cc_role = role; localStorage.cc_name = d.name; location.hash = "#/inicio"; render(); });
     return;
   }
   const view = (location.hash.split("?")[0].replace("#/", "")) || "inicio";
-  app.innerHTML = `<div class="app"><nav class="side"><div class="brand">CODE <b>CENTER</b></div>${MENU[role].map(([k, t]) => `<a href="#/${k}" class="${k === view ? "on" : ""}">${t}</a>`).join("")}<a href="#" class="out" id="lo">Cerrar sesión</a></nav><main id="main"></main></div>`;
+  app.innerHTML = `<div class="app"><nav class="side"><div class="brand"><img src="/favicon.svg" alt="">CODE <b>CENTER</b></div>${MENU[role].map(([k, t]) => `<a href="#/${k}" class="${k === view ? "on" : ""}">${ico(k)}${t}</a>`).join("")}<div class="who"><b>${esc(localStorage.cc_name || "")}</b>${role === "admin" ? "Administrador" : "Proveedor"}</div><a href="#" id="lo">${ico("auditoria")}Cerrar sesión</a></nav><main id="main"></main></div>`;
   $("#lo").onclick = e => { e.preventDefault(); logout() };
   if (!services.length) services = await api("/services").catch(() => []);
   try { await (VIEWS[view] || VIEWS.inicio)($("#main")); } catch (e) { $("#main").innerHTML = `<div class="msg er">${esc(e.message)}</div>`; }

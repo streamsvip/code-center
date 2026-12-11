@@ -1,3 +1,4 @@
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -13,6 +14,12 @@ class Settings(BaseSettings):
     poll_seconds: int = 5
     poll_max_seconds: int = 120
     rate_limit_per_minute: int = 60
+
+    @field_validator("database_url")
+    @classmethod
+    def _fix_pg(cls, v: str) -> str:
+        # Algunos hostings entregan postgres://; SQLAlchemy necesita postgresql://
+        return "postgresql://" + v[len("postgres://"):] if v.startswith("postgres://") else v
 
 
 settings = Settings()

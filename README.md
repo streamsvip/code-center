@@ -32,3 +32,9 @@ Pon un proxy HTTPS (Caddy o Nginx) delante del puerto 8000. `BASE_URL` debe ser 
 2. Registra proveedores y servicios; asigna clientes con `POST /api/v1/integration/clients/{id}/assignments`.
 3. Pedir código: `POST /api/v1/code-requests` (con `Idempotency-Key`) y consultar `GET /api/v1/code-requests/{id}`.
 4. Webhook: cabeceras `X-CodeCenter-Timestamp` y `X-CodeCenter-Signature` = `sha256=HMAC(secreto, timestamp + "." + cuerpo)`.
+
+## Encender y apagar a mano (PC)
+- Windows: doble clic en `iniciar.bat`. Linux/Mac: `./iniciar.sh`.
+- Mientras la ventana esté abierta, CODE CENTER está activo; al cerrarla, se apaga.
+- Para que sea accesible desde internet con HTTPS y dirección fija (necesario para Google OAuth y para tus clientes), usa un túnel de Cloudflare con un dominio propio:
+  `cloudflared tunnel run codecenter` apuntando a `http://localhost:8000`. Pon esa dirección en `BASE_URL`.
